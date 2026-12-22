@@ -83,13 +83,21 @@ pictureGroups[3]=[
 ["❄️🌨️","눈이 옵니다.","Es schneit."],
 ["💻⌨️","컴퓨터를 사용합니다.","Ich benutze den Computer."]
 ];
+// Level 1: all 21 modern Korean vowel letters with the 14 basic initials.
+const vowelLabels=["ㅏ","ㅑ","ㅓ","ㅕ","ㅗ","ㅛ","ㅜ","ㅠ","ㅡ","ㅣ","ㅐ","ㅒ","ㅔ","ㅖ","ㅘ","ㅙ","ㅚ","ㅝ","ㅞ","ㅟ","ㅢ"];
+const unicodeVowels=["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
+const basicInitials=[0,2,3,5,6,7,9,11,12,14,15,16,17,18];
+const vowelIndex=word=>Math.floor((word.charCodeAt(0)-44032)/28)%21;
+const vowelSets=vowelLabels.map(v=>basicInitials.map(c=>[String.fromCharCode(44032+(c*21+unicodeVowels.indexOf(v))*28),""]));
+soundGroups[0]=vowelSets.flat();
+let selectedVowel="all";
 // Distinguishable representative final consonant spellings; avoid pairs
 // that sound identical in isolation, e.g. 갓 and 같.
 soundGroups[1]=["각","간","갇","갈","감","갑","강","낙","난","낟","날","남","납","낭","박","반","받","발","밤","밥","방","목","몬","몰","몸","몹","몽","곧"].map(w=>[w,""]);
 soundGroups[2]=pictureGroups[2].map(([,word,de])=>[word,de]);
 soundGroups[3]=pictureGroups[3].map(([,word,de])=>[word,de]);
 const picNames=["Einfache Wörter","Mit Batchim","Schule & Alltag","Kurze Sätze"];
-const soundNames=["Einfache Silben","Mit Batchim","Schule & Alltag","Kurze Sätze"];
+const soundNames=["Alle Vokale","Mit Batchim","Schule & Alltag","Kurze Sätze"];
 function koreanVoices(){return "speechSynthesis" in window?speechSynthesis.getVoices().filter(v=>/^ko(?:[-_]|$)/i.test(v.lang)):[]}
 function cancelSpeech(){if("speechSynthesis" in window)speechSynthesis.cancel()}
 function speak(word,slow=false){
@@ -103,16 +111,16 @@ function speak(word,slow=false){
   speechSynthesis.speak(u);showVoiceError();return true;
 }
 function showVoiceError(){const el=$("voiceMsg");if(el){el.textContent=voiceError;el.classList.toggle("hidden",!voiceError)}}
-function pool(){return mode==="picture"?pictureGroups[level].map(([icon,word,de])=>({icon,word,de})):soundGroups[level].map(([word,de])=>({word,de}))}
+function pool(){return mode==="picture"?pictureGroups[level].map(([icon,word,de])=>({icon,word,de})):(level===0&&selectedVowel!=="all"?vowelSets[Number(selectedVowel)]:soundGroups[level]).map(([word,de])=>({word,de}))}
 function home(){
   cancelSpeech();round=false;
   app.innerHTML=`<section class="hero"><div><h1>Spielend Hangul lesen!</h1><p>Übe koreanische Silben, Wörter und kurze Sätze mit Bildern und Ton.</p></div><div class="hero-glyph" aria-hidden="true"><span>한</span><span>글</span></div></section>
   <div class="mode-grid"><button class="mode ${mode==="picture"?"selected":""}" aria-pressed="${mode==="picture"}" data-mode="picture"><span class="mode-icon" aria-hidden="true">🍎</span><strong>Bild & Lesen</strong><small>Was passt zum Bild?</small></button><button class="mode ${mode==="sound"?"selected":""}" aria-pressed="${mode==="sound"}" data-mode="sound"><span class="mode-icon" aria-hidden="true">🎧</span><strong>Hören & Lesen</strong><small>Höre Koreanisch und finde die passende Antwort.</small></button></div>
-  <section class="panel"><h2>Wähle dein Level</h2><div class="levels">${(mode==="picture"?picNames:soundNames).map((n,i)=>`<button class="level ${i===level?"selected":""}" aria-pressed="${i===level}" data-level="${i}">Level ${i+1}<span>${n}</span></button>`).join("")}</div><div class="settings"><label>Fragen pro Runde <select class="select" id="length"><option value="10" ${length===10?"selected":""}>10</option><option value="20" ${length===20?"selected":""}>20</option><option value="25" ${length===25?"selected":""}>Bis zu 25</option></select></label><button class="primary" id="start">Spielen</button></div><p class="note">${mode==="picture"?"100 Bildkarten mit Wörtern und Sätzen in vier Levels. Nach jeder Antwort kannst du das Wort anhören.":"Für die Hörübungen benötigst du eine koreanische Computerstimme. Teste sie vor dem Start."}</p>${mode==="sound"?`<div class="audio-row" style="justify-content:flex-start;margin-top:12px"><button class="audio" id="testAudio">🔊 Stimme testen</button><label style="font-size:14px"><input type="checkbox" id="auto" ${autoAudio?"checked":""}> Automatisch abspielen</label><p class="voice-msg hidden" id="voiceMsg" role="status"></p></div>`:""}</section>`;
+  <section class="panel"><h2>Wähle dein Level</h2><div class="levels">${(mode==="picture"?picNames:soundNames).map((n,i)=>`<button class="level ${i===level?"selected":""}" aria-pressed="${i===level}" data-level="${i}">Level ${i+1}<span>${n}</span></button>`).join("")}</div>${mode==="sound"&&level===0?`<div style="margin:4px 0 16px"><label for="vowel">Vokale üben </label><select class="select" id="vowel"><option value="all" ${selectedVowel==="all"?"selected":""}>Alle 21 Vokale · 294 Silben</option>${vowelLabels.map((v,i)=>`<option value="${i}" ${selectedVowel===String(i)?"selected":""}>${v} · ${vowelSets[i][0][0]}, ${vowelSets[i][1][0]}, …</option>`).join("")}</select></div>`:""}<div class="settings"><label>Fragen pro Runde <select class="select" id="length"><option value="10" ${length===10?"selected":""}>10</option><option value="20" ${length===20?"selected":""}>20</option><option value="25" ${length===25?"selected":""}>Bis zu 25</option></select></label><button class="primary" id="start">Spielen</button></div><p class="note">${mode==="picture"?"100 Bildkarten mit Wörtern und Sätzen in vier Levels. Nach jeder Antwort kannst du das Wort anhören.":"Für die Hörübungen benötigst du eine koreanische Computerstimme. Teste sie vor dem Start."}</p>${mode==="sound"?`<div class="audio-row" style="justify-content:flex-start;margin-top:12px"><button class="audio" id="testAudio">🔊 Stimme testen</button><label style="font-size:14px"><input type="checkbox" id="auto" ${autoAudio?"checked":""}> Automatisch abspielen</label><p class="voice-msg hidden" id="voiceMsg" role="status"></p></div>`:""}</section>`;
   app.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;level=0;home()});
   app.querySelectorAll("[data-level]").forEach(b=>b.onclick=()=>{level=Number(b.dataset.level);home()});
   $("length").onchange=e=>length=Number(e.target.value);
-  $("start").onclick=()=>start();if($("testAudio"))$("testAudio").onclick=()=>speak("안녕하세요");if($("auto"))$("auto").onchange=e=>autoAudio=e.target.checked;
+  $("start").onclick=()=>start();if($("testAudio"))$("testAudio").onclick=()=>speak("안녕하세요");if($("auto"))$("auto").onchange=e=>autoAudio=e.target.checked;if($("vowel"))$("vowel").onchange=e=>{selectedVowel=e.target.value;home()};
 }
 function start(retry){
   cancelSpeech();queue=shuffle(retry||pool()).slice(0,retry?retry.length:length);index=0;correct=0;missed=[];round=true;newQuestion();
@@ -120,6 +128,9 @@ function start(retry){
 function newQuestion(){
   chosen=null;voiceError="";const target=queue[index];
   let candidates=pool().filter(x=>x.word!==target.word);
+  // Isolate one vowel per question in Level 1 so that merged sounds
+  // such as ㅐ and ㅔ, or ㅙ and ㅞ, are never competing answers.
+  if(mode==="sound"&&level===0)candidates=candidates.filter(x=>vowelIndex(x.word)===vowelIndex(target.word));
   // Prefer visually similar choices; for batchim, use same initial/vowel when possible.
   const similarity=x=>{let a=target.word,b=x.word;return (a.length===b.length?2:0)+(a[0]===b[0]?3:0)+(a.at(-1)===b.at(-1)?2:0)+(a.length===1&&b.length===1&&Math.floor((a.charCodeAt(0)-44032)/28)===Math.floor((b.charCodeAt(0)-44032)/28)?4:0)};
   candidates=shuffle(candidates).sort((a,b)=>similarity(b)-similarity(a));
